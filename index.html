@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Gioco della Gentilezza Interattivo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #ff6b6b;
+            font-size: 2em;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #4ecdc4;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+        
+        /* Setup iniziale */
+        .setup-screen {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .setup-screen h2 {
+            color: #ff6b6b;
+            margin-bottom: 20px;
+        }
+        
+        .player-select {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+        
+        .player-btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: 3px solid #4ecdc4;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .player-btn:hover, .player-btn.selected {
+            background: #4ecdc4;
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .start-game-btn {
+            padding: 20px 50px;
+            font-size: 1.5em;
+            font-weight: bold;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        
+        .start-game-btn:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+        }
+        
+        /* Schermata di gioco */
+        .game-screen {
+            display: none;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .current-player {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+        
+        .player-indicator {
+            display: inline-block;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            margin-left: 10px;
+            border: 3px solid #333;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .cell {
+            aspect-ratio: 1;
+            border: 3px solid;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            text-align: center;
+            font-size: 0.8em;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        
+        .cell.active {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+        
+        .cell-number {
+            position: absolute;
+            top: 4px;
+            left: 6px;
+            background: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.85em;
+            border: 2px solid rgba(0,0,0,0.2);
+            z-index: 1;
+        }
+        
+        .cell-text {
+            margin-top: 18px;
+            line-height: 1.2;
+            font-size: 0.9em;
+        }
+        
+        .emoji {
+            font-size: 1.8em;
+            margin-bottom: 3px;
+        }
+        
+        .pawns-container {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            display: flex;
+            gap: 3px;
+            z-index: 10;
+        }
+        
+        .pawn {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .pawn-red { background: #ff6b6b; }
+        .pawn-blue { background: #4ecdc4; }
+        .pawn-green { background: #95e1d3; }
+        .pawn-yellow { background: #ffe66d; }
+        
+        /* Colori caselle */
+        .color1 { background: #ffcccb; border-color: #ff6b6b; }
+        .color2 { background: #ffe4b5; border-color: #ffa500; }
+        .color3 { background: #b3f5b3; border-color: #4caf50; }
+        .color4 { background: #b3e5fc; border-color: #03a9f4; }
+        .color5 { background: #e1bee7; border-color: #9c27b0; }
+        .color6 { background: #fff9c4; border-color: #ffeb3b; }
+        
+        .special-star {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            border-color: #ff8c00;
+            border-width: 4px;
+        }
+        
+        .special-heart {
+            background: linear-gradient(135deg, #ff69b4, #ff1493);
+            border-color: #c71585;
+            border-width: 4px;
+            color: white;
+        }
+        
+        .special-heart .cell-number {
+            background: #ff1493;
+            color: white;
+        }
+        
+        .start {
+            background: linear-gradient(135deg, #4ecdc4, #44a3b7);
+            border-color: #2a9d8f;
+            border-width: 4px;
+            color: white;
+        }
+        
+        .start .cell-number {
+            background: #2a9d8f;
+            color: white;
+        }
+        
+        .end {
+            background: linear-gradient(135deg, #f77f00, #ff9e00);
+            border-color: #d62828;
+            border-width: 4px;
+            color: white;
+        }
+        
+        .end .cell-number {
+            background: #d62828;
+            color: white;
+        }
+        
+        /* Dado */
+        .dice-container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .dice {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            background: white;
+            border: 4px solid #333;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .dice:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        
+        .dice.rolling {
+            animation: roll 0.5s ease-in-out;
+        }
+        
+        @keyframes roll {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(90deg); }
+            50% { transform: rotate(180deg); }
+            75% { transform: rotate(270deg); }
+        }
+        
+        .roll-btn {
+            padding: 15px 40px;
+            font-size: 1.3em;
+            font-weight: bold;
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        
+        .roll-btn:hover:not(:disabled) {
+            background: #44a3b7;
+            transform: scale(1.05);
+        }
+        
+        .roll-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        /* Modal per azioni */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            margin: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: modalSlide 0.3s ease-out;
+        }
+        
+        @keyframes modalSlide {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-content h2 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        .modal-content .emoji {
+            font-size: 4em;
+            margin: 20px 0;
+        }
+        
+        .modal-content p {
+            font-size: 1.2em;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        
+        .modal-btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        .modal-btn:hover {
+            background: #44a3b7;
+        }
+        
+        /* Vittoria */
+        .winner-modal .modal-content {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+        }
+        
+        .winner-modal h2 {
+            color: #d62828;
+            font-size: 2.5em;
+        }
+        
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            position: absolute;
+            animation: confetti-fall 3s linear;
+        }
+        
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* Responsive */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5em; }
+            .subtitle { font-size: 0.9em; }
+            .game-board { gap: 8px; }
+            .cell { font-size: 0.7em; padding: 5px; }
+            .emoji { font-size: 1.5em; }
+            .dice { width: 80px; height: 80px; font-size: 2.5em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌟 Il Gioco della Gentilezza 🌟</h1>
+        <div class="subtitle">Gioca sul tablet con la tua famiglia!</div>
+        
+        <!-- Schermata setup -->
+        <div class="setup-screen" id="setupScreen">
+            <h2>Quanti giocatori siete?</h2>
+            <div class="player-select">
+                <button class="player-btn" onclick="selectPlayers(1)">1 Giocatore</button>
+                <button class="player-btn" onclick="selectPlayers(2)">2 Giocatori</button>
+                <button class="player-btn" onclick="selectPlayers(3)">3 Giocatori</button>
+                <button class="player-btn" onclick="selectPlayers(4)">4 Giocatori</button>
+            </div>
+            <button class="start-game-btn" id="startBtn" onclick="startGame()" style="display:none;">
+                🎮 Inizia a Giocare!
+            </button>
+        </div>
+        
+        <!-- Schermata gioco -->
+        <div class="game-screen" id="gameScreen">
+            <div class="game-info">
+                <div class="current-player">
+                    Turno: <span id="playerName">Giocatore 1</span>
+                    <span class="player-indicator" id="playerColor"></span>
+                </div>
+                <div>🎲 Dado: <strong id="lastRoll">-</strong></div>
+            </div>
+            
+            <div class="game-board" id="gameBoard">
+                <!-- Le caselle saranno generate da JavaScript -->
+            </div>
+            
+            <div class="dice-container">
+                <div class="dice" id="dice" onclick="rollDice()">
+                    🎲
+                </div>
+                <button class="roll-btn" id="rollBtn" onclick="rollDice()">
+                    🎲 Lancia il Dado!
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal per azioni -->
+    <div class="modal" id="actionModal">
+        <div class="modal-content">
+            <h2 id="actionTitle">Azione Gentile!</h2>
+            <div class="emoji" id="actionEmoji">💚</div>
+            <p id="actionText"></p>
+            <button class="modal-btn" onclick="closeActionModal()">✅ Fatto!</button>
+        </div>
+    </div>
+    
+    <!-- Modal vittoria -->
+    <div class="modal winner-modal" id="winnerModal">
+        <div class="modal-content">
+            <h2>🏆 HAI VINTO! 🏆</h2>
+            <div class="emoji">🎊</div>
+            <p id="winnerText">Sei un Campione di Gentilezza!</p>
+            <button class="modal-btn" onclick="location.reload()">🔄 Gioca Ancora</button>
+        </div>
+    </div>
+    
+    <script>
+        // Dati del gioco
+        const cells = [
+            { num: 'start', emoji: '🎯', text: 'PARTENZA', type: 'start' },
+            { num: 1, emoji: '😊', text: 'Fai un sorriso', type: 'color1' },
+            { num: 2, emoji: '🌻', text: 'Annaffia un fiore o una pianta', type: 'color2' },
+            { num: 3, emoji: '🤗', text: 'Abbraccia la tua famiglia', type: 'color3' },
+            { num: 7, emoji: '✋', text: 'Batti il 5', type: 'color3' },
+            { num: 6, emoji: '🧹', text: 'Aiuta a sistemare casa', type: 'color2' },
+            { num: 5, emoji: '💺', text: 'Lascia il tuo posto a qualcuno', type: 'color1' },
+            { num: 4, emoji: '🎁', text: 'Presta un gioco', type: 'color4' },
+            { num: 'star', emoji: '✨', text: 'STELLA Avanza di 3!', type: 'special-star' },
+            { num: 8, emoji: '✋', text: 'Batti il 5', type: 'color5' },
+            { num: 9, emoji: '💕', text: 'Dai una carezza', type: 'color6' },
+            { num: 10, emoji: '🍝', text: 'Aiuta a preparare la cena', type: 'color1' },
+            { num: 'end', emoji: '🎊', text: 'ARRIVO Campione di Gentilezza!', type: 'end' },
+            { num: 12, emoji: '💝', text: 'Fai sentire speciale la tua famiglia con una parola', type: 'color2' },
+            { num: 'heart', emoji: '❤️', text: 'CUORE GIGANTE Gentilezza per tutti!', type: 'special-heart' },
+        ];
+        
+        let numPlayers = 0;
+        let currentPlayer = 0;
+        let playerPositions = [];
+        let isRolling = false;
+        const playerColors = ['#ff6b6b', '#4ecdc4', '#95e1d3', '#ffe66d'];
+        const playerNames = ['Rosso', 'Azzurro', 'Verde', 'Giallo'];
+        
+        // Mappa posizioni caselle
+        const cellPositionMap = {
+            'start': 0, 1: 1, 2: 2, 3: 3,
+            7: 4, 6: 5, 5: 6, 4: 7,
+            'star': 8, 8: 9, 9: 10, 10: 11,
+            'end': 12, 12: 13, 'heart': 14
+        };
+        
+        const positionCellMap = Object.fromEntries(
+            Object.entries(cellPositionMap).map(([k, v]) => [v, k])
+        );
+        
+        function selectPlayers(num) {
+            numPlayers = num;
+            document.querySelectorAll('.player-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            document.getElementById('startBtn').style.display = 'block';
+        }
+        
+        function startGame() {
+            if (numPlayers === 0) return;
+            
+            playerPositions = new Array(numPlayers).fill(0);
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            
+            createBoard();
+            updatePlayerDisplay();
+            updatePawns();
+        }
+        
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            cells.forEach((cell, index) => {
+                const cellDiv = document.createElement('div');
+                cellDiv.className = `cell ${cell.type}`;
+                cellDiv.id = `cell-${index}`;
+                
+                let numberDisplay = '';
+                if (cell.num === 'start') numberDisplay = '🏁';
+                else if (cell.num === 'star') numberDisplay = '⭐';
+                else if (cell.num === 'heart') numberDisplay = '💖';
+                else if (cell.num === 'end') numberDisplay = '🏆';
+                else numberDisplay = cell.num;
+                
+                cellDiv.innerHTML = `
+                    <div class="cell-number">${numberDisplay}</div>
+                    <div class="emoji">${cell.emoji}</div>
+                    <div class="cell-text">${cell.text}</div>
+                    <div class="pawns-container" id="pawns-${index}"></div>
+                `;
+                
+                board.appendChild(cellDiv);
+            });
+        }
+        
+        function updatePlayerDisplay() {
+            document.getElementById('playerName').textContent = `Giocatore ${playerNames[currentPlayer]}`;
+            document.getElementById('playerColor').style.background = playerColors[currentPlayer];
+        }
+        
+        function updatePawns() {
+            // Rimuovi tutte le pedine
+            document.querySelectorAll('.pawns-container').forEach(container => {
+                container.innerHTML = '';
+            });
+            
+            // Aggiungi pedine nelle posizioni attuali
+            playerPositions.forEach((pos, playerIndex) => {
+                const container = document.getElementById(`pawns-${pos}`);
+                if (container) {
+                    const pawn = document.createElement('div');
+                    pawn.className = `pawn pawn-${['red', 'blue', 'green', 'yellow'][playerIndex]}`;
+                    container.appendChild(pawn);
+                }
+            });
+        }
+        
+        function rollDice() {
+            if (isRolling) return;
+            
+            isRolling = true;
+            const diceEl = document.getElementById('dice');
+            const rollBtn = document.getElementById('rollBtn');
+            rollBtn.disabled = true;
+            
+            diceEl.classList.add('rolling');
+            
+            // Animazione dado
+            let count = 0;
+            const rollInterval = setInterval(() => {
+                diceEl.textContent = Math.floor(Math.random() * 6) + 1;
+                count++;
+                if (count > 10) {
+                    clearInterval(rollInterval);
+                    const result = Math.floor(Math.random() * 6) + 1;
+                    diceEl.textContent = result;
+                    diceEl.classList.remove('rolling');
+                    document.getElementById('lastRoll').textContent = result;
+                    
+                    setTimeout(() => {
+                        movePlayer(result);
+                    }, 500);
+                }
+            }, 100);
+        }
+        
+        function movePlayer(steps) {
+            const oldPos = playerPositions[currentPlayer];
+            let newPos = oldPos + steps;
+            
+            // Limita alla fine del tabellone
+            if (newPos > 12) newPos = 12;
+            
+            playerPositions[currentPlayer] = newPos;
+            
+            // Animazione movimento
+            animateMovement(oldPos, newPos);
+        }
+        
+        function animateMovement(from, to) {
+            let current = from;
+            const interval = setInterval(() => {
+                current++;
+                if (current > to) current = to;
+                
+                playerPositions[currentPlayer] = current;
+                updatePawns();
+                
+                // Evidenzia casella attuale
+                document.querySelectorAll('.cell').forEach(c => c.classList.remove('active'));
+                document.getElementById(`cell-${current}`).classList.add('active');
+                
+                if (current >= to) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        handleLanding(to);
+                    }, 500);
+                }
+            }, 300);
+        }
+        
+        function handleLanding(position) {
+            const cell = cells[position];
+            
+            // Controlla se è la fine
+            if (position === 12) {
+                showWinner();
+                return;
+            }
+            
+            // Casella stella - avanza di 3
+            if (position === 8) {
+                showAction(cell.emoji, cell.text, () => {
+                    playerPositions[currentPlayer] = Math.min(position + 3, 12);
+                    updatePawns();
+                    if (playerPositions[currentPlayer] === 12) {
+                        showWinner();
+                    } else {
+                        nextPlayer();
+                    }
+                });
+                return;
+            }
+            
+            // Mostra azione
+            showAction(cell.emoji, cell.text, () => {
+                nextPlayer();
+            });
+        }
+        
+        function showAction(emoji, text, callback) {
+            const modal = document.getElementById('actionModal');
+            document.getElementById('actionEmoji').textContent = emoji;
+            document.getElementById('actionText').textContent = text;
+            modal.classList.add('show');
+            
+            modal.onclick = function(e) {
+                if (e.target === modal) {
+                    closeActionModal();
+                    callback();
+                }
+            };
+            
+            window.currentActionCallback = callback;
+        }
+        
+        function closeActionModal() {
+            document.getElementById('actionModal').classList.remove('show');
+            if (window.currentActionCallback) {
+                window.currentActionCallback();
+            }
+        }
+        
+        function nextPlayer() {
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('active'));
+            currentPlayer = (currentPlayer + 1) % numPlayers;
+            updatePlayerDisplay();
+            isRolling = false;
+            document.getElementById('rollBtn').disabled = false;
+        }
+        
+        function showWinner() {
+            createConfetti();
+            const modal = document.getElementById('winnerModal');
+            document.getElementById('winnerText').textContent = 
+                `Il Giocatore ${playerNames[currentPlayer]} è un Campione di Gentilezza!`;
+            modal.classList.add('show');
+        }
+        
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = playerColors[Math.floor(Math.random() * 4)];
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 50);
+            }
+        }
+    </script>
+</body>
+</html>
